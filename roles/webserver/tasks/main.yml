@@ -1,0 +1,51 @@
+
+---
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+
+- name: Create ContentSphere directory
+  file:
+    path: "{{ app_directory }}"
+    state: directory
+
+- name: Deploy ContentSphere webpage
+  template:
+    src: index.html.j2
+    dest: "{{ app_directory }}/index.html"
+  notify: Restart Nginx
+
+- name: Configure Nginx
+  copy:
+    dest: /etc/nginx/sites-available/contentsphere
+    content: |
+      server {
+        listen {{ web_port }};
+        server_name _;
+        root {{ app_directory }};
+        index index.html;
+      }
+  notify: Restart Nginx
+
+- name: Enable ContentSphere website
+  file:
+    src: /etc/nginx/sites-available/contentsphere
+    dest: /etc/nginx/sites-enabled/contentsphere
+    state: link
+    force: yes
+  notify: Restart Nginx
+
+- name: Remove default Nginx website
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Restart Nginx
+
+- name: Start Nginx
+  service:
+    name: nginx
+    state: started
+    enabled: yes
+

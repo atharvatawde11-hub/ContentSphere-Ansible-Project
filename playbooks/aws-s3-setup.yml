@@ -1,0 +1,28 @@
+
+---
+- name: ContentSphere AWS S3 Automation
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    app_name: ContentSphere
+    web_port: 80
+    bucket_name: contentsphere-991166714158-ap-south-1
+    aws_region: ap-south-1
+    website_file: /tmp/contentsphere-index.html
+
+  tasks:
+    - name: Generate ContentSphere webpage
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../roles/webserver/templates/index.html.j2"
+        dest: "{{ website_file }}"
+        mode: '0644'
+
+    - name: Upload ContentSphere webpage to S3
+      amazon.aws.s3_object:
+        bucket: "{{ bucket_name }}"
+        object: index.html
+        src: "{{ website_file }}"
+        mode: put
+        region: "{{ aws_region }}"

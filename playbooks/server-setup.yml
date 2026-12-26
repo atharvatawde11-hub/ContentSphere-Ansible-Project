@@ -1,0 +1,63 @@
+
+---
+- name: Configure ContentSphere Web Server
+  hosts: webserver
+  become: yes
+
+  tasks:
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: Create website directory
+      file:
+        path: /var/www/contentsphere
+        state: directory
+
+    - name: Copy ContentSphere website
+      copy:
+        dest: /var/www/contentsphere/index.html
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>ContentSphere</title>
+          </head>
+          <body>
+            <h1>Welcome to ContentSphere!</h1>
+            <h2>Deployed using Ansible</h2>
+            <p>Infrastructure Automation Project</p>
+          </body>
+          </html>
+
+    - name: Configure Nginx
+      copy:
+        dest: /etc/nginx/sites-available/contentsphere
+        content: |
+          server {
+            listen 80;
+            server_name _;
+            root /var/www/contentsphere;
+            index index.html;
+          }
+
+    - name: Enable ContentSphere website
+      file:
+        src: /etc/nginx/sites-available/contentsphere
+        dest: /etc/nginx/sites-enabled/contentsphere
+        state: link
+        force: yes
+
+    - name: Remove default Nginx site
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+
+    - name: Start and enable Nginx
+      service:
+        name: nginx
+        state: restarted
+        enabled: yes
+
